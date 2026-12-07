@@ -14,6 +14,7 @@ import Carrito from "./pages/Carrito";
 import Blog from "./pages/Blog";
 import Contacto from "./pages/Contacto";
 import Login from "./pages/Login";
+import PerfilUsuario from "./pages/Perfil.jsx";
 
 import Dashboard from "./pages/DashboardAdmin";
 import Usuarios from "./pages/ADMIN/Usuarios.jsx";
@@ -25,7 +26,6 @@ import Perfil from "./pages/ADMIN/Perfil.jsx";
 import ProductosAdmin from "./pages/ADMIN/Productos.jsx";
 import Checkout from "./pages/Checkout.jsx";
 
-// Permite acceso al panel tanto a ADMIN como a VENDEDOR
 function PrivateRoute({ children }) {
   const { usuario } = useContext(AuthContext);
 
@@ -40,7 +40,6 @@ function PrivateRoute({ children }) {
   return children;
 }
 
-// Restringe rutas exclusivas del Administrador (el Vendedor es redirigido a productos)
 function AdminOnlyRoute({ children }) {
   const { usuario } = useContext(AuthContext);
 
@@ -69,6 +68,7 @@ function LayoutContent() {
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/login" element={<Login />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/perfil" element={<PerfilUsuario />} />
 
           <Route
             path="/dashboard/*"

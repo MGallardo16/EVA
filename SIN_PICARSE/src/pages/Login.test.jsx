@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import { vi } from "vitest";
 import Login from "./Login";
 import { AuthContext } from "../context/Autenticacion";
@@ -8,16 +9,19 @@ import { AuthContext } from "../context/Autenticacion";
 const mockAuthContextValue = {
   login: vi.fn(),
   registro: vi.fn(),
+  loginWithGoogle: vi.fn(),
 };
 
 describe("Login Component", () => {
   const renderLogin = () =>
     render(
-      <MemoryRouter>
-        <AuthContext.Provider value={mockAuthContextValue}>
-          <Login />
-        </AuthContext.Provider>
-      </MemoryRouter>
+      <GoogleOAuthProvider clientId="test-client-id">
+        <MemoryRouter>
+          <AuthContext.Provider value={mockAuthContextValue}>
+            <Login />
+          </AuthContext.Provider>
+        </MemoryRouter>
+      </GoogleOAuthProvider>
     );
 
   it("Debe renderizar los campos de correo y contraseña", () => {

@@ -1,13 +1,27 @@
 import { render, screen, fireEvent } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
+import { vi } from "vitest";
 import Perfil from "./Perfil";
+import { AuthContext } from "../../context/Autenticacion";
+
+const mockAuthContext = {
+  usuario: {
+    id: 1,
+    nombre: "Administrador SinPicarse",
+    correo: "admin@duocuc.cl",
+    rol: "admin",
+  },
+  actualizarUsuarioLocal: vi.fn(),
+};
 
 describe("Perfil Component", () => {
   const renderPerfil = () =>
     render(
       <MemoryRouter>
-        <Perfil />
+        <AuthContext.Provider value={mockAuthContext}>
+          <Perfil />
+        </AuthContext.Provider>
       </MemoryRouter>
     );
 

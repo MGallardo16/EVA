@@ -1,5 +1,27 @@
 import { useState, useEffect } from "react";
+import * as XLSX from "xlsx";
 import { api } from "../../services/api";
+
+export const generarExcelOrdenes = (ordenes) => {
+  const filas = ordenes.map((o) => ({
+    ID: o.id,
+    Cliente: o.usuario?.nombre || "Cliente",
+    Correo: o.usuario?.correo || "-",
+    Direccion: o.direccionEnvio || "-",
+    Telefono: o.telefono || "-",
+    Detalle:
+      o.detalles && o.detalles.length > 0
+        ? o.detalles.map((d) => `${d.producto?.nombre || "Producto"} (x${d.cantidad})`).join(", ")
+        : "Sin detalles",
+    Total: Number(o.total) || 0,
+    Fecha: o.fecha ? new Date(o.fecha).toLocaleDateString("es-CL") : "-",
+  }));
+
+  const hoja = XLSX.utils.json_to_sheet(filas);
+  const libro = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(libro, hoja, "Ordenes");
+  XLSX.writeFile(libro, "Ordenes_SinPicarse.xlsx");
+};
 
 export default function Ordenes() {
   const [ordenes, setOrdenes] = useState([]);
@@ -25,9 +47,25 @@ export default function Ordenes() {
       .join(", ");
   };
 
+  const handleExportarExcel = () => {
+    if (ordenes.length === 0) {
+      alert("No hay órdenes disponibles para exportar.");
+      return;
+    }
+    generarExcelOrdenes(ordenes);
+  };
+
   return (
     <div className="p-4 w-100 text-white">
-      <h3 className="mb-4">Órdenes / Boletas</h3>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h3 className="mb-0">Órdenes / Boletas</h3>
+        <button
+          className="btn btn-success fw-bold rounded-pill px-3"
+          onClick={handleExportarExcel}
+        >
+          Exportar a Excel (.xlsx)
+        </button>
+      </div>
 
       <div className="border border-secondary rounded shadow-sm" style={{ maxHeight: "420px", overflowY: "auto" }}>
         <table className="table table-dark table-striped table-hover align-middle mb-0 text-start">

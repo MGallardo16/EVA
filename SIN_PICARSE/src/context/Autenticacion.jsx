@@ -9,7 +9,6 @@ export function AuthProvider({ children }) {
     JSON.parse(localStorage.getItem("usuarioActivo")) || null
   );
 
-  // "Normaliza" el objeto del backend para mantener compatibilidad con componentes previos
   const normalizarUsuario = (authData, extra = {}) => {
     const rolLower = authData.rol ? authData.rol.toLowerCase() : "cliente";
     return {
@@ -18,13 +17,23 @@ export function AuthProvider({ children }) {
       nombre_usuario: authData.nombre,
       nombre_admin: authData.nombre,
       correo: authData.correo,
-      rol: rolLower, // "admin", "vendedor" o "cliente"
-      rolBackend: authData.rol, // "ADMIN", "VENDEDOR" o "CLIENTE"
+      rol: rolLower,
+      rolBackend: authData.rol,
+      calle: authData.calle || "",
+      departamento: authData.departamento || "",
+      region: authData.region || "",
+      comuna: authData.comuna || "",
+      telefono: authData.telefono || "",
       ...extra,
     };
   };
 
-  // LOGIN (Conectado al Spring Boot /api/v1/auth/login)
+  const actualizarUsuarioLocal = (nuevosDatos) => {
+    const actualizado = { ...usuario, ...nuevosDatos };
+    setUsuario(actualizado);
+    localStorage.setItem("usuarioActivo", JSON.stringify(actualizado));
+  };
+
   const login = async (correo, contraseña) => {
     if (!dominioValido(correo)) {
       alert("Correo inválido. Solo se permiten @gmail.com, @duocuc.cl o @profesor.duocuc.cl");
@@ -33,11 +42,18 @@ export function AuthProvider({ children }) {
 
     try {
       const data = await api.login(correo, contraseña);
-
-      // Guardar el JWT para futuras peticiones protegidas
       localStorage.setItem("token", data.token);
 
-      const userData = normalizarUsuario(data);
+      // Traer perfil completo (con dirección y teléfono guardados)
+      let perfilCompleto = data;
+      try {
+        const detalle = await api.obtenerPerfilUsuario(data.id);
+        perfilCompleto = { ...data, ...detalle };
+      } catch {
+        // Si falla, continúa con los datos básicos del login
+      }
+
+      const userData = normalizarUsuario(perfilCompleto);
       setUsuario(userData);
       localStorage.setItem("usuarioActivo", JSON.stringify(userData));
       localStorage.setItem("isLoggedIn", "true");
@@ -58,7 +74,6 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // Login con Google (sincronizado con el backend)
   const loginWithGoogle = async (datosGoogle) => {
     const { email, name, picture } = datosGoogle;
 
@@ -78,7 +93,16 @@ export function AuthProvider({ children }) {
       }
 
       localStorage.setItem("token", data.token);
-      const userData = normalizarUsuario(data, { avatar: picture, provider: "google" });
+
+      let perfilCompleto = data;
+      try {
+        const detalle = await api.obtenerPerfilUsuario(data.id);
+        perfilCompleto = { ...data, ...detalle };
+      } catch {
+        // Continúa con datos básicos
+      }
+
+      const userData = normalizarUsuario(perfilCompleto, { avatar: picture, provider: "google" });
 
       setUsuario(userData);
       localStorage.setItem("usuarioActivo", JSON.stringify(userData));
@@ -92,7 +116,6 @@ export function AuthProvider({ children }) {
     }
   };
 
-  // REGISTRO (Conectado al Spring Boot /api/v1/auth/registro)
   const registro = async (nombre, correo, contraseña) => {
     if (!dominioValido(correo)) {
       alert("El correo debe ser válido (@gmail.com, @duocuc.cl, @profesor.duocuc.cl)");
@@ -119,7 +142,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ usuario, login, loginWithGoogle, registro, logout }}>
+    <AuthContext.Provider
+      value={{ usuario, login, loginWithGoogle, registro, logout, actualizarUsuarioLocal }}
+    >
       {children}
     </AuthContext.Provider>
   );

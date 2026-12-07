@@ -1,9 +1,10 @@
-import { useState, useContext } from "react";
+import { useState, useEffect, useContext } from "react";
 import { CartContext } from "../context/CarritoContext";
 import { AuthContext } from "../context/Autenticacion";
 import { api } from "../services/api";
 import { useNavigate } from "react-router-dom";
 import { exportarBoletaPDF } from "../utils/GenerarBoletaPDF"
+
 
 export default function Checkout() {
   const { carrito, total, vaciarCarrito } = useContext(CartContext);
@@ -20,6 +21,16 @@ export default function Checkout() {
 
   const [procesando, setProcesando] = useState(false);
   const [boleta, setBoleta] = useState(null);
+
+  useEffect(() => {
+    if (usuario) {
+      if (usuario.calle) setCalle(usuario.calle);
+      if (usuario.departamento) setDepartamento(usuario.departamento);
+      if (usuario.region) setRegion(usuario.region);
+      if (usuario.comuna) setComuna(usuario.comuna);
+      if (usuario.telefono) setNumeroTelefono(usuario.telefono);
+    }
+  }, [usuario]);
 
   if (carrito.length === 0 && !boleta) {
     return (

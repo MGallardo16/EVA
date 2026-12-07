@@ -95,4 +95,10 @@ export const api = {
     request(`/usuarios/${id}`, {
       method: 'DELETE',
     }),
+  obtenerPerfilUsuario: (id) => request(`/usuarios/${id}`),
+  actualizarPerfilPropio: (id, datos) =>
+    request(`/usuarios/perfil/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(datos),
+    }),
 };

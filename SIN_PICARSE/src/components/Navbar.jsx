@@ -60,6 +60,15 @@ export default function Navbar() {
                     <li className="nav-item me-lg-3 text-white my-2 my-lg-0">
                       Bienvenido, <strong>{usuario.nombre || usuario.nombre_usuario}</strong>
                     </li>
+                    <li className="nav-item me-lg-2 my-1 my-lg-0">
+                      <Link
+                        className="btn btn-outline-info btn-sm d-inline-flex align-items-center justify-content-center"
+                        style={{ height: "36px", minWidth: "100px" }}
+                        to="/perfil"
+                      >
+                        Mi Perfil
+                      </Link>
+                    </li>
                     <li className="nav-item">
                       <button
                         id="btn-logout"

@@ -5,39 +5,33 @@ import { vi } from "vitest";
 import Checkout from "./Checkout";
 import { CartContext } from "../context/CarritoContext";
 import { AuthContext } from "../context/Autenticacion";
-import { supabase } from "../supabaseClient";
+import { api } from "../services/api";
 
-//Intercepta la inserción de la orden en la base de datos
-vi.mock("../supabaseClient", () => ({
-  supabase: {
-    from: vi.fn(() => ({
-      insert: vi.fn(() => ({
-        select: vi.fn(() => ({
-          single: vi.fn(() =>
-            Promise.resolve({
-              data: { id: 101 },
-              error: null,
-            })
-          ),
-        })),
-      })),
-    })),
+vi.mock("../services/api", () => ({
+  api: {
+    crearBoleta: vi.fn(),
   },
 }));
 
+vi.mock("../utils/GenerarBoletaPDF", () => ({
+  exportarBoletaPDF: vi.fn(),
+}));
+
 const mockCartContextValue = {
-  carrito: [
-    { id: 1, nombre: "Producto Test", precio: 5000, cantidad: 2 },
-  ],
+  carrito: [{ id: 1, nombre: "Producto Test", precio: 5000, cantidad: 2 }],
   total: 10000,
   vaciarCarrito: vi.fn(),
 };
 
 const mockAuthContextValue = {
-  usuario: { nombre_usuario: "Cliente Test" },
+  usuario: { id: 1, nombre: "Cliente Test", correo: "cliente@duocuc.cl" },
 };
 
 describe("Checkout Component", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   const renderCheckout = (cartValue = mockCartContextValue) =>
     render(
       <MemoryRouter>
@@ -78,23 +72,35 @@ describe("Checkout Component", () => {
   });
 
   it("Debe procesar el formulario de envío al hacer clic en Pagar", async () => {
+    api.crearBoleta.mockResolvedValueOnce({
+      id: 101,
+      fecha: "2026-12-07T15:30:00",
+      total: 10000,
+      direccionEnvio: "Calle Prueba 123, Santiago, Región Metropolitana",
+      telefono: "+56 9 91234567",
+      indicaciones: "",
+      usuario: { nombre: "Cliente Test" },
+    });
+
     renderCheckout();
 
-    const calleInput = screen.getByPlaceholderText(/Av. Vicuña Mackenna 4860/i);
-    const regionInput = screen.getByPlaceholderText(/Región Metropolitana/i);
-    const comunaInput = screen.getByPlaceholderText(/Macul/i);
-    const telefonoInput = screen.getByPlaceholderText(/12345678/i);
+    fireEvent.change(screen.getByPlaceholderText(/Av. Vicuña Mackenna 4860/i), {
+      target: { value: "Calle Prueba 123" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Región Metropolitana/i), {
+      target: { value: "Región Metropolitana" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Macul/i), {
+      target: { value: "Santiago" },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/12345678/i), {
+      target: { value: "91234567" },
+    });
 
-    fireEvent.change(calleInput, { target: { value: "Calle Prueba 123" } });
-    fireEvent.change(regionInput, { target: { value: "Región Metropolitana" } });
-    fireEvent.change(comunaInput, { target: { value: "Santiago" } });
-    fireEvent.change(telefonoInput, { target: { value: "91234567" } });
-
-    const pagarBtn = screen.getByRole("button", { name: /pagar/i });
-    fireEvent.click(pagarBtn);
+    fireEvent.click(screen.getByRole("button", { name: /pagar/i }));
 
     await waitFor(() => {
-      expect(supabase.from).toHaveBeenCalledWith("ordenes");
+      expect(api.crearBoleta).toHaveBeenCalledTimes(1);
       expect(screen.getByText(/¡Pago Exitoso!/i)).toBeInTheDocument();
     });
   });

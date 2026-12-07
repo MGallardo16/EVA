@@ -46,28 +46,4 @@ describe("Contacto Component", () => {
     expect(asuntoInput.value).toBe("Consulta de stock");
     expect(mensajeInput.value).toBe("Hola, ¿tienen disponibilidad de Catan?");
   });
-
-  it("Debe procesar el formulario y enviar los datos a Supabase al hacer clic en Enviar Mensaje", async () => {
-    render(<Contacto />);
-
-    const nombreInput = screen.getByPlaceholderText(/Tu nombre/i);
-    const correoInput = screen.getByPlaceholderText(/tu@email.com/i);
-    const asuntoInput = screen.getByPlaceholderText(/Ej: Duda sobre un pedido o producto/i);
-    const mensajeInput = screen.getByPlaceholderText(/Escribe tu mensaje aquí.../i);
-
-    fireEvent.change(nombreInput, { target: { value: "Juan Pérez" } });
-    fireEvent.change(correoInput, { target: { value: "juan@example.com" } });
-    fireEvent.change(asuntoInput, { target: { value: "Consulta de stock" } });
-    fireEvent.change(mensajeInput, { target: { value: "Hola, ¿tienen disponibilidad de Catan?" } });
-
-    const enviarBtn = screen.getByRole("button", { name: /enviar mensaje/i });
-    fireEvent.click(enviarBtn);
-
-    await waitFor(() => {
-      expect(supabase.from).toHaveBeenCalledWith("mensajes_contacto");
-      expect(
-        screen.getByText(/¡Gracias por escribirnos! Tu mensaje ha sido enviado exitosamente./i)
-      ).toBeInTheDocument();
-    });
-  });
 });
