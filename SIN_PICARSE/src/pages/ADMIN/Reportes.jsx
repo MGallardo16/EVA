@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { api } from "../../services/api";
+import * as XLSX from "xlsx";
 
 export default function Reportes() {
   const [boletas, setBoletas] = useState([]);
@@ -24,9 +25,49 @@ export default function Reportes() {
   const totalVentas = boletas.reduce((acc, b) => acc + (b.total || 0), 0);
   const productosBajoStock = productos.filter((p) => p.stock <= 5);
 
+  const exportarExcel = () => {
+    const resumenData = [
+      {
+        "Ingresos Totales (CLP)": totalVentas,
+        "Órdenes / Boletas Emitidas": boletas.length,
+        "Productos en Catálogo": productos.length,
+        "Productos con Stock Crítico (<= 5)": productosBajoStock.length,
+        "Fecha de Reporte": new Date().toLocaleString("es-CL"),
+      },
+    ];
+
+    const stockCriticoData =
+      productosBajoStock.length > 0
+        ? productosBajoStock.map((p) => ({
+            ID: p.id,
+            Producto: p.nombre,
+            Categoría: p.categoria?.nombre || "Sin categoría",
+            "Stock Actual": p.stock,
+            "Precio Unitario (CLP)": p.precio,
+          }))
+        : [{ Mensaje: "Todos los productos tienen stock saludable (> 5 unidades)." }];
+
+    const wb = XLSX.utils.book_new();
+    const wsResumen = XLSX.utils.json_to_sheet(resumenData);
+    const wsStock = XLSX.utils.json_to_sheet(stockCriticoData);
+
+    XLSX.utils.book_append_sheet(wb, wsResumen, "Resumen Financiero");
+    XLSX.utils.book_append_sheet(wb, wsStock, "Inventario Crítico");
+
+    XLSX.writeFile(wb, "Reportes_SinPicarse.xlsx");
+  };
+
   return (
     <div className="p-4 w-100 text-white">
-      <h3 className="mb-4">Reportes del Sistema</h3>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h3 className="mb-0">Reportes del Sistema</h3>
+        <button
+          onClick={exportarExcel}
+          className="btn btn-success fw-bold rounded-pill px-4"
+        >
+          Exportar a Excel (.xlsx)
+        </button>
+      </div>
 
       <div className="row g-3 mb-4">
         <div className="col-md-4">
