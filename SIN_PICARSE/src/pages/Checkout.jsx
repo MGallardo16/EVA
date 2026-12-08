@@ -3,8 +3,8 @@ import { CartContext } from "../context/CarritoContext";
 import { AuthContext } from "../context/Autenticacion";
 import { api } from "../services/api";
 import { useNavigate } from "react-router-dom";
-import { exportarBoletaPDF } from "../utils/GenerarBoletaPDF"
-
+import { exportarBoletaPDF } from "../utils/GenerarBoletaPDF";
+import { REGIONES_COMUNAS } from "../utils/regionesComunas";
 
 export default function Checkout() {
   const { carrito, total, vaciarCarrito } = useContext(CartContext);
@@ -21,6 +21,9 @@ export default function Checkout() {
 
   const [procesando, setProcesando] = useState(false);
   const [boleta, setBoleta] = useState(null);
+
+  const comunasDisponibles =
+    REGIONES_COMUNAS.find((r) => r.region === region)?.comunas || [];
 
   useEffect(() => {
     if (usuario) {
@@ -187,26 +190,42 @@ export default function Checkout() {
             <div className="row">
               <div className="col-md-6 mb-3">
                 <label className="form-label text-secondary small">Región *</label>
-                <input
-                  type="text"
-                  className="form-control bg-secondary text-white border-0"
-                  placeholder="Ej: Región Metropolitana"
+                <select
+                  className="form-select bg-secondary text-white border-0"
+                  aria-label="Región"
                   value={region}
-                  onChange={(e) => setRegion(e.target.value)}
+                  onChange={(e) => {
+                    setRegion(e.target.value);
+                    setComuna("");
+                  }}
                   required
-                />
+                >
+                  <option value="">-- Seleccione la región --</option>
+                  {REGIONES_COMUNAS.map((item) => (
+                    <option key={item.region} value={item.region}>
+                      {item.region}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="col-md-6 mb-3">
                 <label className="form-label text-secondary small">Comuna *</label>
-                <input
-                  type="text"
-                  className="form-control bg-secondary text-white border-0"
-                  placeholder="Ej: Macul"
+                <select
+                  className="form-select bg-secondary text-white border-0"
+                  aria-label="Comuna"
                   value={comuna}
                   onChange={(e) => setComuna(e.target.value)}
+                  disabled={!region}
                   required
-                />
+                >
+                  <option value="">-- Seleccione la comuna --</option>
+                  {comunasDisponibles.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

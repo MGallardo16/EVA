@@ -47,8 +47,8 @@ describe("Checkout Component", () => {
     renderCheckout();
 
     expect(screen.getByPlaceholderText(/Av. Vicuña Mackenna 4860/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Región Metropolitana/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Macul/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Región/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Comuna/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/12345678/i)).toBeInTheDocument();
   });
 
@@ -56,18 +56,18 @@ describe("Checkout Component", () => {
     renderCheckout();
 
     const calleInput = screen.getByPlaceholderText(/Av. Vicuña Mackenna 4860/i);
-    const regionInput = screen.getByPlaceholderText(/Región Metropolitana/i);
-    const comunaInput = screen.getByPlaceholderText(/Macul/i);
+    const regionSelect = screen.getByLabelText(/Región/i);
+    const comunaSelect = screen.getByLabelText(/Comuna/i);
     const telefonoInput = screen.getByPlaceholderText(/12345678/i);
 
     fireEvent.change(calleInput, { target: { value: "Av. Siempre Viva 742" } });
-    fireEvent.change(regionInput, { target: { value: "Valparaíso" } });
-    fireEvent.change(comunaInput, { target: { value: "Viña del Mar" } });
+    fireEvent.change(regionSelect, { target: { value: "Valparaíso" } });
+    fireEvent.change(comunaSelect, { target: { value: "Viña del Mar" } });
     fireEvent.change(telefonoInput, { target: { value: "98765432" } });
 
     expect(calleInput.value).toBe("Av. Siempre Viva 742");
-    expect(regionInput.value).toBe("Valparaíso");
-    expect(comunaInput.value).toBe("Viña del Mar");
+    expect(regionSelect.value).toBe("Valparaíso");
+    expect(comunaSelect.value).toBe("Viña del Mar");
     expect(telefonoInput.value).toBe("98765432");
   });
 
@@ -87,10 +87,10 @@ describe("Checkout Component", () => {
     fireEvent.change(screen.getByPlaceholderText(/Av. Vicuña Mackenna 4860/i), {
       target: { value: "Calle Prueba 123" },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Región Metropolitana/i), {
+    fireEvent.change(screen.getByLabelText(/Región/i), {
       target: { value: "Región Metropolitana" },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Macul/i), {
+    fireEvent.change(screen.getByLabelText(/Comuna/i), {
       target: { value: "Santiago" },
     });
     fireEvent.change(screen.getByPlaceholderText(/12345678/i), {
