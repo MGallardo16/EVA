@@ -9,12 +9,8 @@ import { api } from "../services/api";
 
 vi.mock("../services/api", () => ({
   api: {
-    crearBoleta: vi.fn(),
+    crearPagoWebpay: vi.fn(),
   },
-}));
-
-vi.mock("../utils/GenerarBoletaPDF", () => ({
-  exportarBoletaPDF: vi.fn(),
 }));
 
 const mockCartContextValue = {
@@ -30,6 +26,9 @@ const mockAuthContextValue = {
 describe("Checkout Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
+    // Evita advertencia de JSDOM al hacer form.submit() hacia Transbank
+    vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {});
   });
 
   const renderCheckout = (cartValue = mockCartContextValue) =>
@@ -71,15 +70,10 @@ describe("Checkout Component", () => {
     expect(telefonoInput.value).toBe("98765432");
   });
 
-  it("Debe procesar el formulario de envío al hacer clic en Pagar", async () => {
-    api.crearBoleta.mockResolvedValueOnce({
-      id: 101,
-      fecha: "2026-12-07T15:30:00",
-      total: 10000,
-      direccionEnvio: "Calle Prueba 123, Santiago, Región Metropolitana",
-      telefono: "+56 9 91234567",
-      indicaciones: "",
-      usuario: { nombre: "Cliente Test" },
+  it("Debe iniciar la transacción en Webpay al hacer clic en Pagar con Webpay", async () => {
+    api.crearPagoWebpay.mockResolvedValueOnce({
+      url: "https://webpay3gint.transbank.cl/webpayserver/initTransaction",
+      token: "token-prueba-webpay-123",
     });
 
     renderCheckout();
@@ -97,11 +91,16 @@ describe("Checkout Component", () => {
       target: { value: "91234567" },
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /pagar/i }));
+    fireEvent.click(screen.getByRole("button", { name: /pagar con webpay/i }));
 
     await waitFor(() => {
-      expect(api.crearBoleta).toHaveBeenCalledTimes(1);
-      expect(screen.getByText(/¡Pago Exitoso!/i)).toBeInTheDocument();
+      expect(api.crearPagoWebpay).toHaveBeenCalledTimes(1);
+      expect(api.crearPagoWebpay).toHaveBeenCalledWith(
+        10000,
+        expect.stringContaining("/checkout/retorno")
+      );
+      expect(sessionStorage.getItem("ordenPendienteWebpay")).not.toBeNull();
+      expect(HTMLFormElement.prototype.submit).toHaveBeenCalledTimes(1);
     });
   });
 

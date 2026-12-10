@@ -101,4 +101,15 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(datos),
     }),
+    crearPagoWebpay: (amount, returnUrl) =>
+    request("/pagos/crear", {
+      method: "POST",
+      body: JSON.stringify({ amount, returnUrl }),
+    }),
+
+  confirmarPagoWebpay: (token_ws) =>
+    request("/pagos/confirmar", {
+      method: "POST",
+      body: JSON.stringify({ token_ws }),
+    }),
 };

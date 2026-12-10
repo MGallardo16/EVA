@@ -25,6 +25,7 @@ import Reportes from "./pages/ADMIN/Reportes.jsx";
 import Perfil from "./pages/ADMIN/Perfil.jsx";
 import ProductosAdmin from "./pages/ADMIN/Productos.jsx";
 import Checkout from "./pages/Checkout.jsx";
+import RetornoWebpay from "./pages/RetornoWebpay";
 
 function PrivateRoute({ children }) {
   const { usuario } = useContext(AuthContext);
@@ -68,6 +69,7 @@ function LayoutContent() {
           <Route path="/contacto" element={<Contacto />} />
           <Route path="/login" element={<Login />} />
           <Route path="/checkout" element={<Checkout />} />
+          <Route path="/checkout/retorno" element={<RetornoWebpay />} />
           <Route path="/perfil" element={<PerfilUsuario />} />
 
           <Route

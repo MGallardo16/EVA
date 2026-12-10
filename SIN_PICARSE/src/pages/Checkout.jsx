@@ -3,11 +3,10 @@ import { CartContext } from "../context/CarritoContext";
 import { AuthContext } from "../context/Autenticacion";
 import { api } from "../services/api";
 import { useNavigate } from "react-router-dom";
-import { exportarBoletaPDF } from "../utils/GenerarBoletaPDF";
 import { REGIONES_COMUNAS } from "../utils/regionesComunas";
 
 export default function Checkout() {
-  const { carrito, total, vaciarCarrito } = useContext(CartContext);
+  const { carrito, total } = useContext(CartContext);
   const { usuario } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -20,7 +19,6 @@ export default function Checkout() {
   const [numeroTelefono, setNumeroTelefono] = useState("");
 
   const [procesando, setProcesando] = useState(false);
-  const [boleta, setBoleta] = useState(null);
 
   const comunasDisponibles =
     REGIONES_COMUNAS.find((r) => r.region === region)?.comunas || [];
@@ -35,7 +33,7 @@ export default function Checkout() {
     }
   }, [usuario]);
 
-  if (carrito.length === 0 && !boleta) {
+  if (carrito.length === 0) {
     return (
       <div className="container my-5 text-center text-white">
         <h4>No tienes productos en tu carrito para procesar el checkout.</h4>
@@ -71,87 +69,33 @@ export default function Checkout() {
     };
 
     try {
-      const boletaCreada = await api.crearBoleta(payload);
+      const returnUrl = `${window.location.origin}/checkout/retorno`;
+      const tx = await api.crearPagoWebpay(Math.round(total), returnUrl);
 
-      setBoleta({
-        idOrden: boletaCreada.id,
-        fecha: new Date(boletaCreada.fecha).toLocaleString("es-CL"),
-        usuario: boletaCreada.usuario?.nombre || usuario.nombre || usuario.correo,
-        items: [...carrito],
-        total: boletaCreada.total,
-        direccion: boletaCreada.direccionEnvio,
-        telefono: boletaCreada.telefono,
-        indicaciones: boletaCreada.indicaciones,
-      });
+      sessionStorage.setItem(
+        "ordenPendienteWebpay",
+        JSON.stringify({ payload, itemsCarrito: carrito, usuario })
+      );
 
-      if (vaciarCarrito) vaciarCarrito();
+      // Redirección estándar requerida por Webpay Plus (POST con token_ws)
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = tx.url;
+
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "token_ws";
+      input.value = tx.token;
+
+      form.appendChild(input);
+      document.body.appendChild(form);
+      form.submit();
     } catch (err) {
-      console.error("Error en el checkout:", err);
-      alert(err.message || "Ocurrió un error al procesar el pago.");
-    } finally {
+      console.error("Error en Webpay:", err);
+      alert(err.message || "Ocurrió un error al conectar con Webpay.");
       setProcesando(false);
     }
   };
-
-  if (boleta) {
-    return (
-      <div className="container my-5 d-flex justify-content-center">
-        <div className="card bg-dark text-white p-4 border-success shadow-lg" style={{ maxWidth: "600px", width: "100%" }}>
-          <div className="text-center mb-4 border-bottom border-success pb-3">
-            <h2 className="text-success fw-bold">¡Pago Exitoso!</h2>
-            <p className="text-muted mb-0">Boleta Electrónica de Compra N° #{boleta.idOrden}</p>
-            <small className="text-secondary">{boleta.fecha}</small>
-          </div>
-
-          <div className="mb-3">
-            <strong>Cliente:</strong> {boleta.usuario} <br />
-            <strong>Dirección de Envío:</strong> {boleta.direccion} <br />
-            <strong>Teléfono:</strong> {boleta.telefono} <br />
-            {boleta.indicaciones && (
-              <>
-                <strong>Indicaciones:</strong> {boleta.indicaciones}
-              </>
-            )}
-          </div>
-
-          <h5 className="border-bottom border-secondary pb-2 mt-4">Detalle de Compra</h5>
-          <table className="table table-dark table-sm">
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Cant.</th>
-                <th className="text-end">Subtotal</th>
-              </tr>
-            </thead>
-            <tbody>
-              {boleta.items.map((item) => (
-                <tr key={item.id}>
-                  <td>{item.nombre}</td>
-                  <td>{item.cantidad}</td>
-                  <td className="text-end">${(item.precio * item.cantidad).toLocaleString("es-CL")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="text-end mt-3 fs-5 fw-bold text-success">
-            Total Pagado (IVA incl.): ${Number(boleta.total).toLocaleString("es-CL")}
-          </div>
-
-          <button 
-            className="btn btn-outline-danger btn-sm" 
-            onClick={() => exportarBoletaPDF(boleta)}
-          >
-            📄 Descargar Boleta PDF
-          </button>
-
-          <button className="btn btn-outline-light mt-4 w-100" onClick={() => navigate("/")}>
-            Volver a la Tienda
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="container my-5 text-white">
@@ -268,7 +212,7 @@ export default function Checkout() {
             <div className="d-flex justify-content-between align-items-center mt-4 pt-3 border-top border-secondary">
               <span className="fs-4 fw-bold">Total a Pagar: ${Math.round(total).toLocaleString("es-CL")}</span>
               <button type="submit" className="btn btn-success btn-lg fw-bold" disabled={procesando}>
-                {procesando ? "Procesando..." : "Pagar"}
+                {procesando ? "Conectando con Webpay..." : "Pagar con Webpay"}
               </button>
             </div>
           </form>
