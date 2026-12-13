@@ -1,4 +1,4 @@
-const API_BASE_URL = 'https://sinpicarse-backend.onrender.com';
+const API_BASE_URL = 'https://sinpicarse-backend.onrender.com/api/v1';
 
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('token');
