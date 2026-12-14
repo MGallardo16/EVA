@@ -5,7 +5,7 @@ export default function Blog() {
   const [postSeleccionado, setPostSeleccionado] = useState(null);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/v1/blogs")
+    fetch("https://sinpicarse-backend.onrender.com/api/v1/blogs")
       .then((res) => res.json())
       .then((data) => setPosts(data))
       .catch((err) => console.error("Error al cargar blogs:", err));
